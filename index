@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>11 NEWTON - Who Is The Impostor?</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+
+        :root {
+            --tablet-bg: rgba(173, 216, 230, 0.85); /* Light Blue with transparency */
+            --tablet-border: #3c6c82;
+            --player-card-bg: #ffffff;
+            --text-color: #000000;
+            --game-font: 'VT323', monospace;
+            --ejection-bg: #000000;
+            --ejection-text-color: #ffffff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #1a1a2e;
+            background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"><rect width="100%" height="100%" fill="%231a1a2e"/><g fill="%23ffffff" opacity="0.4"><circle cx="200" cy="100" r="1"/><circle cx="400" cy="300" r="1"/><circle cx="600" cy="50" r="1"/><circle cx="800" cy="250" r="1"/><circle cx="1000" cy="150" r="1"/><circle cx="50" cy="400" r="1"/><circle cx="350" cy="500" r="1"/><circle cx="700" cy="450" r="1"/><circle cx="950" cy="350" r="1"/></g></svg>');
+            min-height: 100vh;
+            font-family: var(--game-font);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            overflow: hidden;
+        }
+
+        .tablet-ui {
+            background: var(--tablet-bg);
+            border: 5px solid var(--tablet-border);
+            border-radius: 20px;
+            width: 100%;
+            max-width: 900px;
+            padding: 20px;
+            box-shadow: 0 0 30px rgba(173, 216, 230, 0.5), inset 0 0 10px rgba(0,0,0,0.3);
+            backdrop-filter: blur(5px);
+            position: relative;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid var(--tablet-border);
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+        }
+
+        .title {
+            font-size: 2.5em;
+            color: var(--text-color);
+            text-align: center;
+            flex-grow: 1;
+        }
+
+        .chat-icon {
+            width: 40px;
+            height: 35px;
+            background: #fff;
+            border: 3px solid var(--tablet-border);
+            border-radius: 5px;
+            position: relative;
+        }
+        .chat-icon::before {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            right: 5px;
+            width: 0;
+            height: 0;
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+            border-top: 8px solid #fff;
+            filter: drop-shadow(0 2px 0 var(--tablet-border));
+        }
+
+        .players-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            max-height: 45vh;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        .players-grid::-webkit-scrollbar { width: 8px; }
+        .players-grid::-webkit-scrollbar-track { background: transparent; }
+        .players-grid::-webkit-scrollbar-thumb { background: var(--tablet-border); border-radius: 4px; }
+
+        .player-card {
+            background: var(--player-card-bg);
+            border-radius: 10px;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 2px solid #ccc;
+            position: relative;
+        }
+        
+        .player-name {
+            font-size: 1.2em;
+            color: var(--text-color);
+            font-weight: bold;
+        }
+
+        .footer {
+            padding-top: 15px;
+            margin-top: 15px;
+            border-top: 3px solid var(--tablet-border);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            color: white;
+            border-style: solid;
+            border-width: 3px;
+            padding: 10px 20px;
+            font-family: var(--game-font);
+            font-size: 1.2em;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-eject { background: #e74c3c; border-color: #c0392b; }
+        .btn-eject:hover { background: #c0392b; }
+        .btn-new-game { background: #2ecc71; border-color: #27ae60; }
+        .btn-new-game:hover { background: #27ae60; }
+
+        .options {
+            margin-top: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.1em;
+            color: var(--text-color);
+        }
+        .options input {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        /* CSS Crewmate Sprite */
+        .crewmate { width: 40px; height: 50px; position: relative; flex-shrink: 0; }
+        .crewmate-body { width: 100%; height: 90%; position: absolute; bottom: 0; background-color: var(--crewmate-color, #c0392b); border: 3px solid #000; border-radius: 18px 18px 10px 10px; z-index: 2; }
+        .crewmate-body::before { content: ''; position: absolute; left: 10%; top: 5%; width: 80%; height: 80%; background: rgba(255, 255, 255, 0.2); border-radius: 50% 50% 30% 30% / 60% 60% 40% 40%; filter: blur(1px); }
+        .crewmate-visor { width: 55%; height: 35%; background: #a1d5e6; border: 3px solid #000; border-radius: 10px 10px 10px 10px / 12px 12px 12px 12px; position: absolute; right: -5%; top: 15%; z-index: 3; }
+        .crewmate-visor::before { content: ''; position: absolute; left: 15%; top: 15%; width: 60%; height: 25%; background: #fff; border-radius: 50%; }
+        .crewmate-backpack { width: 25%; height: 55%; background-color: var(--crewmate-color, #c0392b); border: 3px solid #000; border-left: none; position: absolute; left: -3px; top: 25%; border-radius: 0 8px 8px 0; z-index: 1; }
+
+        /* Ejection Screen */
+        .ejection-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--ejection-bg); display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 1000; overflow: hidden; }
+        .star { position: absolute; background: white; border-radius: 50%; animation: twinkle 5s infinite ease-in-out; }
+        @keyframes twinkle { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+        .ejection-content { text-align: center; animation: fly-in 4s ease-out forwards; }
+        @keyframes fly-in { from { transform: translateX(-100vw); } to { transform: translateX(0); } }
+        .ejection-text { font-size: 3em; color: var(--ejection-text-color); margin-top: 20px; }
+        .ejected-crewmate { width: 100px; height: 125px; animation: spin-and-float 4s linear forwards; }
+        @keyframes spin-and-float { 0% { transform: translate(0, 0) rotate(0deg); } 100% { transform: translate(150vw, -50vh) rotate(720deg); } }
+        .continue-btn { position: absolute; bottom: 30px; background: #3498db; color: white; border: 3px solid #2980b9; padding: 15px 30px; font-family: var(--game-font); font-size: 1.5em; border-radius: 8px; cursor: pointer; transition: background 0.2s; display: none; }
+        .continue-btn:hover { background: #2980b9; }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .players-grid { grid-template-columns: 1fr; max-height: 55vh; }
+            .title { font-size: 2em; }
+            .header, .footer { flex-wrap: wrap; justify-content: center; gap: 10px; }
+            .ejection-text { font-size: 2em; }
+            .btn { font-size: 1em; }
+        }
+    </style>
+</head>
+<body>
+    
+    <div class="tablet-ui" id="gameContainer">
+        <div class="header">
+            <h1 class="title">Who Is The Impostor?</h1>
+            <div class="chat-icon"></div>
+        </div>
+        <div class="players-grid" id="playersGrid"></div>
+        <div class="footer">
+            <div class="controls">
+                <button class="btn btn-eject" id="randomizeButton">EJECT SOMEONE</button>
+                <button class="btn btn-new-game" id="newGameButton">NEW GAME</button>
+            </div>
+            <div class="options">
+                <input type="checkbox" id="removePlayerCheckbox">
+                <label for="removePlayerCheckbox">Remove player after ejection</label>
+            </div>
+        </div>
+    </div>
+
+    <div class="ejection-screen" id="ejectionScreen">
+        <div class="ejection-content" id="ejectionContent">
+            <div class="ejected-crewmate" id="ejectedCrewmateContainer"></div>
+            <p class="ejection-text" id="ejectionText"></p>
+        </div>
+        <button class="continue-btn" id="continueButton">Continue</button>
+    </div>
+
+    <script>
+        const initialClassmates = [
+            { code: "B1", name: "Divon D. Abregunda" }, { code: "B2", name: "Huji Ecker L. Almazan" }, { code: "B3", name: "John Isaac T. Bernardo" }, { code: "B5", name: "Robee Zachary Domingo" }, { code: "B6", name: "Jerome I. Martinez Jr." }, { code: "B7", name: "Sebastian Luis L. Oliva" }, { code: "B8", name: "Shawn Ryeton Y. Rivera" }, { code: "B9", name: "Justine Royce C. Tatlongmaria" }, { code: "B10", name: "Prince Ric G. Villanueva" }, { code: "B11", name: "Allen Gabriel L. Vinluan" }, { code: "G1", name: "Mary Loraine T. Abad" }, { code: "G2", name: "Julia Erin Faye D. Amugod" }, { code: "G3", name: "Charmaine Alexis T. Arlegui" }, { code: "G4", name: "Kyle Bianca C. Baldesco" }, { code: "G5", name: "Paula Danielle M. Barcelona" }, { code: "G6", name: "Andreia Allen N. Cabral" }, { code: "G8", name: "Jaira Lhyn T. Comaje" }, { code: "G9", name: "Marionne Raven de Leon" }, { code: "G10", name: "Rhoniella C. Dichoso" }, { code: "G11", name: "Joaquine Chrishah E. Ferrer" }, { code: "G12", name: "Jercel Decirie Grafil" }, { code: "G13", name: "Heidi Niobri Inamac" }, { code: "G14", name: "Rhihana P. Longcob" }, { code: "G16", name: "Rose Anne Nicole Y. Mallari" }, { code: "G17", name: "Briannah Keisey C. Mayani" }, { code: "G18", name: "Paula Vernice S. Paran" }, { code: "G19", name: "Karyl Jane D. Rojas" }, { code: "G20", name: "Annika Tiffany F. Romero" }, { code: "G21", name: "Khrysthel Mareih P. Santos" }, { code: "G23", name: "Aurora Mari D. Silangcruz" }, { code: "G24", name: "Lauren Jazmine C. Sta. Ana" }, { code: "G25", name: "Rianna Alexandra S. Sto. Domingo" }, { code: "G26", name: "Dianne Kimberly V. Tupas" }, { code: "G27", name: "Mary Jo Ashley V. Vallano" }, { code: "G28", name: "Kylie Daryl A. Vilatcha" }, { code: "G29", name: "Chloe P. Villasin" }, { code: "G30", name: "Zyrha R. Wines" }
+        ];
+        const colors = ["#c0392b", "#2980b9", "#27ae60", "#f39c12", "#8e44ad", "#ecf0f1", "#2c3e50", "#d35400", "#16a085", "#e84393"];
+        
+        const elements = {
+            gameContainer: document.getElementById('gameContainer'),
+            playersGrid: document.getElementById('playersGrid'),
+            randomizeButton: document.getElementById('randomizeButton'),
+            newGameButton: document.getElementById('newGameButton'),
+            removePlayerCheckbox: document.getElementById('removePlayerCheckbox'),
+            ejectionScreen: document.getElementById('ejectionScreen'),
+            ejectionText: document.getElementById('ejectionText'),
+            ejectedCrewmateContainer: document.getElementById('ejectedCrewmateContainer'),
+            continueButton: document.getElementById('continueButton'),
+        };
+
+        let masterClassmatesList = [];
+        let currentPlayers = [];
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function createCrewmateHTML(color) {
+            return `<div class="crewmate" style="--crewmate-color: ${color};"><div class="crewmate-body"></div><div class="crewmate-visor"></div><div class="crewmate-backpack"></div></div>`;
+        }
+
+        function drawPlayers(playersToDraw) {
+            elements.playersGrid.innerHTML = '';
+            const shuffledColors = shuffleArray([...colors]);
+            playersToDraw.forEach((player, index) => {
+                const playerCard = document.createElement('div');
+                playerCard.className = 'player-card';
+                const color = shuffledColors[index % shuffledColors.length];
+                player.color = color; // Assign color for ejection
+                playerCard.innerHTML = `${createCrewmateHTML(color)}<div class="player-name">${player.code} ${player.name}</div>`;
+                elements.playersGrid.appendChild(playerCard);
+            });
+        }
+        
+        function startNewRound() {
+            const shuffledMasterList = shuffleArray([...masterClassmatesList]);
+            const displayCount = Math.min(10, masterClassmatesList.length);
+            currentPlayers = shuffledMasterList.slice(0, displayCount);
+            drawPlayers(currentPlayers);
+        }
+
+        function startNewGame() {
+            masterClassmatesList = [...initialClassmates];
+            startNewRound();
+        }
+
+        function handleEjection() {
+            if (currentPlayers.length === 0) {
+                alert("No players to eject! Please start a new game.");
+                return;
+            }
+
+            const ejectedPlayer = currentPlayers[Math.floor(Math.random() * currentPlayers.length)];
+            
+            if (elements.removePlayerCheckbox.checked) {
+                masterClassmatesList = masterClassmatesList.filter(p => p.name !== ejectedPlayer.name);
+            }
+            
+            elements.ejectionText.textContent = `${ejectedPlayer.code} ${ejectedPlayer.name} was Ejected.`;
+            elements.ejectedCrewmateContainer.innerHTML = createCrewmateHTML(ejectedPlayer.color);
+            
+            elements.gameContainer.style.display = 'none';
+            elements.ejectionScreen.style.display = 'flex';
+            elements.continueButton.style.display = 'none';
+
+            const ejectionContent = document.getElementById('ejectionContent');
+            ejectionContent.style.animation = 'none';
+            ejectionContent.offsetHeight;
+            ejectionContent.style.animation = null; 
+
+            const ejectedCrewmate = document.querySelector('.ejected-crewmate');
+            ejectedCrewmate.style.animation = 'none';
+            ejectedCrewmate.offsetHeight;
+            ejectedCrewmate.style.animation = null; 
+
+            setTimeout(() => {
+                elements.continueButton.style.display = 'block';
+            }, 4000);
+        }
+
+        function continueAfterEjection() {
+            elements.ejectionScreen.style.display = 'none';
+            elements.gameContainer.style.display = 'block';
+            startNewRound();
+        }
+        
+        function createStars() {
+            for (let i = 0; i < 100; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                const size = Math.random() * 2 + 1;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.left = `${Math.random() * 100}%`;
+                star.style.top = `${Math.random() * 100}%`;
+                star.style.animationDelay = `${Math.random() * 5}s`;
+                elements.ejectionScreen.appendChild(star);
+            }
+        }
+
+        elements.randomizeButton.addEventListener('click', handleEjection);
+        elements.newGameButton.addEventListener('click', startNewGame);
+        elements.continueButton.addEventListener('click', continueAfterEjection);
+
+        window.onload = () => {
+            createStars();
+            startNewGame();
+        };
+    </script>
+</body>
+</html>
